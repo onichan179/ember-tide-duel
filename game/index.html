@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBER &amp; TIDE — Duel of the Four Courts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #10131f;
+    color: #f3ead8;
+    overflow: hidden;
+    user-select: none;
+  }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #app { position: relative; z-index: 2; height: 100vh; display: flex; flex-direction: column; padding: 14px 22px 10px; }
+
+  /* ---------- top bar ---------- */
+  #topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  #brand { font-size: 21px; letter-spacing: 3px; font-weight: bold; color: #ffd98a; text-shadow: 0 2px 12px rgba(255,150,50,.45); }
+  #brand small { display: block; font-size: 10.5px; letter-spacing: 4.5px; color: #9fb4d8; font-weight: normal; margin-top: 2px; }
+  #turnBanner { text-align: center; font-size: 15px; letter-spacing: 2px; color: #ffe9bb; background: rgba(20,24,44,.72); border: 1px solid #4a5578; border-radius: 999px; padding: 7px 22px; }
+  #turnBanner b { color: #ffd98a; }
+  .topBtns { display: flex; gap: 8px; }
+  button {
+    font-family: inherit; cursor: pointer; color: #f3ead8;
+    background: linear-gradient(180deg, #2b3358, #1b2140);
+    border: 1px solid #5a6a9a; border-radius: 10px; padding: 8px 16px; font-size: 14px; letter-spacing: 1px;
+    transition: transform .12s, box-shadow .12s, filter .12s;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.25); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  button:disabled { opacity: .45; cursor: default; }
+
+  /* ---------- duelist panels ---------- */
+  .duelist { display: flex; align-items: center; gap: 16px; padding: 6px 4px; flex: 1; min-height: 0; }
+  .portrait {
+    width: 86px; height: 86px; border-radius: 50%; flex: none; position: relative;
+    display: flex; align-items: center; justify-content: center; font-size: 42px;
+    border: 3px solid #ffd98a; box-shadow: 0 0 0 4px rgba(0,0,0,.35), 0 10px 26px rgba(0,0,0,.55);
+  }
+  #foePortrait { background: radial-gradient(circle at 35% 30%, #5a2d6e, #24102f 72%); }
+  #heroPortrait { background: radial-gradient(circle at 35% 30%, #2d5a6e, #0f2430 72%); }
+  .portrait .lvl { position: absolute; bottom: -7px; right: -4px; background: #ffd98a; color: #3a2405; font-size: 12px; font-weight: bold; border-radius: 999px; padding: 2px 9px; border: 2px solid #10131f; }
+  .stats { width: 252px; flex: none; }
+  .stats .who { font-size: 19px; letter-spacing: 2px; font-weight: bold; }
+  .stats .title { font-size: 11.5px; letter-spacing: 2.5px; color: #9fb4d8; margin-bottom: 6px; }
+  .bar { height: 17px; background: rgba(0,0,0,.55); border: 1px solid #4a5578; border-radius: 999px; overflow: hidden; position: relative; width: 270px; }
+  .bar .fill { height: 100%; border-radius: 999px; transition: width .55s cubic-bezier(.2,.9,.25,1); }
+  .bar.life .fill { background: linear-gradient(90deg, #c62f4d, #ff6b81); }
+  .bar .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; letter-spacing: 1.5px; text-shadow: 0 1px 3px #000; }
+  .chips { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+  .chip { font-size: 12px; white-space: nowrap; letter-spacing: 1px; background: rgba(20,24,44,.78); border: 1px solid #4a5578; border-radius: 999px; padding: 3px 12px; }
+  .chip.shield { color: #a8d8ff; border-color: #3e6ea8; }
+  .chip.focus { color: #ffe9a8; border-color: #a8863e; }
+  .chip.streak { color: #ffc4a3; border-color: #a85a3e; }
+
+  /* ---------- hands ---------- */
+  .hand { display: flex; gap: 10px; min-width: 0; justify-content: center; align-items: flex-end; flex: 1; padding: 4px 0; min-height: 0; }
+  #foeHand { align-items: flex-start; }
+  .card {
+    width: 124px; height: 182px; border-radius: 14px; position: relative; flex: none;
+    border: 2px solid rgba(255,255,255,.35);
+    box-shadow: 0 12px 26px rgba(0,0,0,.55), inset 0 0 0 3px rgba(0,0,0,.25);
+    transition: transform .18s, box-shadow .18s, filter .18s;
+    overflow: hidden;
+  }
+  .card .art { height: 70px; display: flex; align-items: center; justify-content: center; font-size: 48px; text-shadow: 0 4px 14px rgba(0,0,0,.6); position: relative; }
+  .card .art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.34), transparent 62%); }
+  .card .cost {
+    position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; border-radius: 50%; z-index: 3;
+    background: radial-gradient(circle at 35% 30%, #fff3c4, #e8a93d 70%); color: #4a2c04;
+    display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px;
+    border: 2px solid #7a5210; box-shadow: 0 3px 8px rgba(0,0,0,.5);
+  }
+  .card .power {
+    position: absolute; top: 7px; right: 7px; z-index: 3; min-width: 30px; height: 30px; padding: 0 5px; border-radius: 999px;
+    background: rgba(10,10,20,.78); color: #ffd98a; border: 1.5px solid #ffd98a;
+    display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 15px;
+  }
+  .card .name { text-align: center; font-size: 14.5px; font-weight: bold; letter-spacing: .4px; padding: 5px 6px 1px; line-height: 1.15; min-height: 36px; }
+  .card .court { text-align: center; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; opacity: .85; }
+  .card .text { text-align: center; font-size: 12.5px; line-height: 1.3; padding: 6px 9px; color: #fff8e8; }
+  .card .key { position: absolute; bottom: 6px; right: 9px; font-size: 11px; opacity: .75; border: 1px solid rgba(255,255,255,.5); border-radius: 4px; padding: 0 5px; }
+  #heroHand .card { cursor: pointer; }
+  #heroHand .card:hover { transform: translateY(-16px) scale(1.045); box-shadow: 0 22px 38px rgba(0,0,0,.65); z-index: 5; }
+  #heroHand .card.selected { transform: translateY(-24px) scale(1.07); outline: 3px solid #ffd98a; z-index: 6; }
+  #heroHand .card.unaffordable { filter: grayscale(.75) brightness(.62); }
+  #heroHand .card.unaffordable:hover { transform: translateY(-6px); }
+  .card.back {
+    background:
+      repeating-linear-gradient(45deg, rgba(255,217,138,.14) 0 8px, transparent 8px 16px),
+      radial-gradient(circle at 50% 42%, #3d2b63, #1b1233 75%);
+    display: flex; align-items: center; justify-content: center; font-size: 46px; color: #ffd98a;
+  }
+  .card.playing { animation: playPop .5s ease; }
+  @keyframes playPop { 0% { transform: translateY(0) scale(1); } 45% { transform: translateY(-34px) scale(1.14) rotate(-2deg); } 100% { transform: translateY(0) scale(1); } }
+  .shake { animation: shakeX .45s ease; }
+  @keyframes shakeX { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-5px); } }
+  .floatNum { position: fixed; z-index: 40; font-size: 30px; font-weight: bold; pointer-events: none; text-shadow: 0 2px 8px #000; animation: floatUp 1.25s ease-out forwards; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 18% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-58px) scale(1); } }
+
+  /* ---------- centre strip ---------- */
+  #centre { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 2px 6px; }
+  #log {
+    flex: 1; min-height: 44px; max-height: 44px; overflow: hidden; font-size: 15.5px; line-height: 1.35;
+    background: rgba(14,17,34,.78); border: 1px solid #3c4668; border-radius: 12px; padding: 8px 16px; color: #e8ddc4;
+  }
+  #log b { color: #ffd98a; }
+  #endTurnBtn {
+    font-size: 18px; font-weight: bold; letter-spacing: 2px; padding: 14px 30px; border-radius: 14px; color: #3a2405;
+    background: linear-gradient(180deg, #ffe6a3, #e8a93d); border: 2px solid #fff0c0;
+    box-shadow: 0 8px 24px rgba(232,169,61,.35);
+  }
+  #endTurnBtn:hover:not(:disabled) { filter: brightness(1.08); }
+  #hintLine { text-align: center; font-size: 12px; letter-spacing: 1.5px; color: #7e90b8; padding-top: 5px; }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 42%, rgba(24,20,52,.93), rgba(6,7,16,.97) 78%);
+  }
+  .overlay.hidden { display: none; }
+  .panel { text-align: center; max-width: 760px; padding: 34px 44px; }
+  .panel .sigils { font-size: 34px; letter-spacing: 18px; margin-bottom: 10px; }
+  .panel h1 { font-size: 58px; letter-spacing: 7px; color: #ffd98a; text-shadow: 0 4px 30px rgba(255,150,50,.5); line-height: 1.05; }
+  .panel h2 { font-size: 19px; letter-spacing: 6px; color: #9fb4d8; font-weight: normal; margin: 10px 0 18px; }
+  .panel p { font-size: 16.5px; line-height: 1.55; color: #e8ddc4; margin: 0 auto 14px; max-width: 640px; }
+  .panel .courts { display: flex; gap: 12px; justify-content: center; margin: 18px 0 22px; flex-wrap: wrap; }
+  .courtCard { width: 152px; border-radius: 12px; padding: 12px 10px; border: 1.5px solid rgba(255,255,255,.3); }
+  .courtCard .g { font-size: 30px; }
+  .courtCard .n { font-weight: bold; letter-spacing: 2px; margin: 4px 0 3px; }
+  .courtCard .m { font-size: 12px; font-style: italic; opacity: .9; line-height: 1.35; }
+  .bigBtn {
+    font-size: 21px; font-weight: bold; letter-spacing: 3px; padding: 15px 46px; border-radius: 14px; color: #3a2405;
+    background: linear-gradient(180deg, #ffe6a3, #e8a93d); border: 2px solid #fff0c0; box-shadow: 0 10px 30px rgba(232,169,61,.4);
+  }
+  .panel .keys { margin-top: 18px; font-size: 13px; letter-spacing: 1.5px; color: #7e90b8; line-height: 1.7; }
+  #endTitle.win { color: #a8ffb0; text-shadow: 0 4px 30px rgba(80,255,130,.45); }
+  #endTitle.lose { color: #ff8fa3; text-shadow: 0 4px 30px rgba(255,80,110,.45); }
+  #endStats { display: flex; gap: 14px; justify-content: center; margin: 20px 0 26px; flex-wrap: wrap; }
+  .statBox { background: rgba(20,24,44,.85); border: 1px solid #4a5578; border-radius: 12px; padding: 12px 22px; min-width: 128px; }
+  .statBox .v { font-size: 30px; font-weight: bold; color: #ffd98a; }
+  .statBox .k { font-size: 11px; letter-spacing: 2.5px; color: #9fb4d8; margin-top: 3px; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <div id="topbar">
+    <div id="brand">EMBER &amp; TIDE<small>DUEL OF THE FOUR COURTS</small></div>
+    <div id="turnBanner">Turn <b id="turnNum">1</b> · <span id="phaseText">Your move</span></div>
+    <div class="topBtns">
+      <button id="soundBtn" title="Sound (M)">♪ Sound</button>
+      <button id="newBtn" title="New duel (N)">↻ New duel</button>
+    </div>
+  </div>
+
+  <div class="duelist" id="foeRow">
+    <div class="portrait" id="foePortrait">♞<span class="lvl">AI</span></div>
+    <div class="stats">
+      <div class="who">QUEEN SERAPHINE</div>
+      <div class="title">SOVEREIGN OF THE FOUR COURTS</div>
+      <div class="bar life"><div class="fill" id="foeLifeFill" style="width:100%"></div><div class="num" id="foeLifeNum">30 / 30</div></div>
+      <div class="chips">
+        <span class="chip shield" id="foeShield">🛡 Shield 0</span>
+        <span class="chip focus" id="foeFocus">✦ Focus 0</span>
+        <span class="chip" id="foeDeck">Deck 35</span>
+      </div>
+    </div>
+    <div class="hand" id="foeHand"></div>
+  </div>
+
+  <div id="centre">
+    <div id="log">The courts are watching. Play a card, or end your turn.</div>
+    <button id="endTurnBtn">END TURN ⏎</button>
+  </div>
+
+  <div class="duelist" id="heroRow">
+    <div class="portrait" id="heroPortrait">♜<span class="lvl">YOU</span></div>
+    <div class="stats">
+      <div class="who">YOU, THE CHALLENGER</div>
+      <div class="title">ONE DECK · FOUR COURTS · NO MERCY</div>
+      <div class="bar life"><div class="fill" id="heroLifeFill" style="width:100%"></div><div class="num" id="heroLifeNum">30 / 30</div></div>
+      <div class="chips">
+        <span class="chip shield" id="heroShield">🛡 Shield 0</span>
+        <span class="chip focus" id="heroFocus">✦ Focus 3</span>
+        <span class="chip streak" id="heroStreak">Streak —</span>
+        <span class="chip" id="heroDeck">Deck 35</span>
+      </div>
+    </div>
+    <div class="hand" id="heroHand"></div>
+  </div>
+  <div id="hintLine">CLICK a card or press 1–7 · ENTER plays the raised card · E ends turn · Same-court streaks add +1 power each (max +3) · M sound · N new duel</div>
+</div>
+
+<div class="overlay" id="titleOverlay">
+  <div class="panel">
+    <div class="sigils"><span style="color:#ff7a45">◆</span><span style="color:#3ec6e0">●</span><span style="color:#7ed957">▲</span><span style="color:#c9a7ff">✦</span></div>
+    <h1>EMBER &amp; TIDE</h1>
+    <h2>DUEL OF THE FOUR COURTS</h2>
+    <p>Queen Seraphine holds the throne with a 40-card court deck. You hold the same deck — and a grudge.
+       Spend <b>Focus</b> to strike, shield, mend and draw. Chain cards of one court to build a
+       <b>streak bonus</b>. First duelist to fall from <b>30 life</b> loses the crown.</p>
+    <div class="courts" id="courtCards"></div>
+    <button class="bigBtn" id="startBtn">⚔ &nbsp;BEGIN THE DUEL</button>
+    <div class="keys">MOUSE click a card to play it · KEYS 1–7 raise a card, ENTER plays it<br>E end turn · M sound · N new duel · plays fully offline</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="panel">
+    <div class="sigils" id="endSigils">◆ ● ▲ ✦</div>
+    <h1 id="endTitle">VICTORY</h1>
+    <h2 id="endSub">THE CROWN IS YOURS</h2>
+    <p id="endText"></p>
+    <div id="endStats"></div>
+    <button class="bigBtn" id="againBtn">↻ &nbsp;DUEL AGAIN</button>
+    <div class="keys">Press N or ENTER for a fresh duel</div>
+  </div>
+</div>
+
+<script src="src/cards.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
